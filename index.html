@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Royal Fortune 高息儲蓄計劃 - 方案生成器 (全自動計算版)</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* 左側編輯面板 */
+    .editor {
+      width: 420px;
+      min-width: 380px;
+      background: #1e293b;
+      border-right: 1px solid #334155;
+      padding: 20px;
+      overflow-y: auto;
+      height: 100vh;
+      position: sticky;
+      top: 0;
+    }
+    .editor h2 {
+      font-size: 18px;
+      color: #f5c451;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .auto-badge {
+      font-size: 11px;
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-weight: 500;
+    }
+    .btn-download {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(135deg, #d4a02c, #f5c451);
+      color: #111827;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 16px;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+    .btn-download:hover { opacity: 0.92; }
+    .btn-download:active { transform: scale(0.98); }
+
+    .section-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .section-box h3 {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .form-group {
+      margin-bottom: 8px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+    }
+    .form-group input, .form-group textarea {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .form-group input.auto-field {
+      background: #0f2922;
+      color: #34d399;
+      border-color: #059669;
+      font-weight: 700;
+    }
+    .form-group textarea {
+      resize: vertical;
+      min-height: 76px;
+      line-height: 1.5;
+    }
+    .plan-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+    .plan-tab {
+      padding: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #cbd5e1;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .plan-tab.active {
+      background: #d4a02c;
+      color: #111827;
+      border-color: #f5c451;
+    }
+    .year-grid {
+      display: grid;
+      grid-template-columns: 60px 1fr 82px;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .year-grid input {
+      padding: 5px 6px;
+      font-size: 12px;
+      border-radius: 4px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #fff;
+    }
+    .year-grid input.pct-auto {
+      background: #0f2922;
+      color: #34d399;
+      border-color: #059669;
+      font-weight: 700;
+      text-align: right;
+    }
+
+    /* 右側預覽區 */
+    .preview-wrapper {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 32px;
+      overflow: auto;
+      background: #cbd5e1;
+    }
+
+    /* 要截圖的海報主體（白底） */
+    #poster {
+      width: 960px;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 36px 36px 28px;
+      color: #0f172a;
+      box-shadow: 0 20px 40px -12px rgba(15, 23, 42, 0.22);
+      border: 2px solid #d4a02c;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .poster-header {
+      text-align: center;
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+      border-bottom: 2px solid #f1f5f9;
+      position: relative;
+    }
+    .poster-top-tag {
+      display: inline-block;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: #9a6b0d;
+      border-bottom: 2px solid #e6b23a;
+      padding-bottom: 4px;
+      margin-bottom: 10px;
+    }
+    .poster-title {
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: #0f254a;
+      margin-bottom: 10px;
+    }
+    .poster-subrow {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .badge-currency {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #334155;
+    }
+    .badge-recommend {
+      background: linear-gradient(135deg, #c98a1c, #f5c451);
+      color: #111827;
+      padding: 4px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+    }
+
+    /* 四個方案 Grid */
+    .plans-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+    .plan-card {
+      background: #ffffff;
+      border-radius: 12px;
+      overflow: hidden;
+      color: #0f172a;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+      border: 1.5px solid #cbd5e1;
+    }
+    .plan-card.highlight {
+      border: 2px solid #d4a02c;
+    }
+    .plan-card-header {
+      background: linear-gradient(135deg, #132c57, #1e4079);
+      color: #f5c451;
+      padding: 10px 16px;
+      font-size: 18px;
+      font-weight: 900;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .plan-card.highlight .plan-card-header {
+      background: linear-gradient(135deg, #8a5c0f, #c99220);
+      color: #ffffff;
+    }
+    .plan-star {
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 2px 8px;
+      border-radius: 99px;
+      color: #ffffff;
+    }
+    .plan-card-body {
+      padding: 14px 16px;
+    }
+    .meta-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 12px;
+      font-size: 13.5px;
+    }
+    .meta-table td {
+      padding: 4px 2px;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+    .meta-table td:first-child {
+      color: #475569;
+      font-weight: 500;
+    }
+    .meta-table td:last-child {
+      text-align: right;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .meta-table tr.net-row td:last-child {
+      color: #b45309;
+      font-size: 14.5px;
+    }
+
+    .return-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+    }
+    .return-table th {
+      background: #1e293b;
+      color: #ffffff;
+      padding: 7px 8px;
+      font-weight: 700;
+      text-align: right;
+    }
+    .return-table th:first-child { text-align: center; }
+    .return-table td {
+      padding: 7px 8px;
+      text-align: right;
+      border-bottom: 1px solid #e2e8f0;
+      font-weight: 700;
+    }
+    .return-table td:first-child {
+      text-align: center;
+      color: #334155;
+    }
+    .return-table tr:nth-child(even) { background: #f8fafc; }
+    .return-table tr:last-child td {
+      border-bottom: none;
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .pct-cell {
+      color: #047857;
+    }
+    .return-table tr:last-child .pct-cell {
+      color: #b45309;
+      font-weight: 900;
+    }
+
+    /* 底部核心亮點 */
+    .highlights-box {
+      background: #f8fafc;
+      border: 1.5px solid #d4a02c;
+      border-radius: 12px;
+      padding: 16px 22px;
+    }
+    .highlights-title {
+      font-size: 16px;
+      font-weight: 900;
+      color: #9a6b0d;
+      margin-bottom: 8px;
+    }
+    .highlights-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 20px;
+    }
+    .highlights-list li {
+      font-size: 13.5px;
+      color: #1e293b;
+      line-height: 1.5;
+      padding-left: 16px;
+      position: relative;
+      font-weight: 500;
+    }
+    .highlights-list li::before {
+      content: "▸";
+      color: #c98a1c;
+      position: absolute;
+      left: 0;
+      font-weight: 900;
+    }
+
+    @media (max-width: 1100px) {
+      body { flex-direction: column; }
+      .editor { width: 100%; height: auto; position: static; border-right: none; border-bottom: 1px solid #334155; }
+      .preview-wrapper { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 左側輸入區 -->
+  <div class="editor">
+    <h2>
+      <span>理財方案編輯器</span>
+      <span class="auto-badge">全自動計算</span>
+    </h2>
+    <button class="btn-download" onclick="downloadImage()">⬇ 下載高清圖片 (JPG)</button>
+
+    <div class="section-box">
+      <h3>基本標題設定</h3>
+      <div class="form-group">
+        <label>頂部標籤</label>
+        <input type="text" id="in-toptag" value="特選尊貴客戶理財方案" oninput="render()">
+      </div>
+      <div class="form-group">
+        <label>主標題</label>
+        <input type="text" id="in-title" value="Royal Fortune 高息儲蓄計劃" oninput="render()">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>幣種標籤</label>
+          <input type="text" id="in-currency" value="全數折算港幣" oninput="render()">
+        </div>
+        <div class="form-group">
+          <label>推薦標籤</label>
+          <input type="text" id="in-recommend" value="★皇牌極速回本推薦★" oninput="render()">
+        </div>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <h3>編輯個別方案資料</h3>
+      <div class="plan-tabs">
+        <button class="plan-tab active" onclick="selectPlan(0)">方案一</button>
+        <button class="plan-tab" onclick="selectPlan(1)">方案二</button>
+        <button class="plan-tab" onclick="selectPlan(2)">方案三</button>
+        <button class="plan-tab" onclick="selectPlan(3)">方案四</button>
+      </div>
+
+      <div class="form-group">
+        <label>方案名稱</label>
+        <input type="text" id="p-name" oninput="updatePlanField('name', this.value)">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>本金</label>
+          <input type="text" id="p-principal" oninput="updatePlanField('principal', this.value)">
+        </div>
+        <div class="form-group">
+          <label>折扣(港幣)</label>
+          <input type="text" id="p-discount" oninput="updatePlanField('discount', this.value)">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>實收保費 (本金-折扣)</label>
+          <input type="text" id="p-net" class="auto-field" readonly>
+        </div>
+        <div class="form-group">
+          <label>保費徵費 (實收×0.1)</label>
+          <input type="text" id="p-levy-fee" class="auto-field" readonly>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>(含保費徵費 = 實收+徵費)</label>
+        <input type="text" id="p-levy" class="auto-field" readonly>
+      </div>
+      <div class="form-group">
+        <label style="margin-top:8px;">各保單年度回報 (年期 / 總額 / 自動總回報%)</label>
+        <div id="p-years-editor"></div>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <h3>核心亮點 (每行一點)</h3>
+      <div class="form-group">
+        <textarea id="in-highlights" oninput="render()">方案一及方案二更享極速回本優勢,第3年即強勢回本兼同步增值!
+保單現金價值隨年期全速飙升,第4年起全面爆發倍增潛力。
+長遠複利滾存威力驚人,助您鎖定豐厚現金流。
+輕鬆築起退休黃金儲備與跨代財富堡壘。</textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右側圖片預覽區 -->
+  <div class="preview-wrapper">
+    <div id="poster">
+      <div class="poster-header">
+        <div class="poster-top-tag" id="out-toptag"></div>
+        <div class="poster-title" id="out-title"></div>
+        <div class="poster-subrow">
+          <span class="badge-currency" id="out-currency"></span>
+          <span class="badge-recommend" id="out-recommend"></span>
+        </div>
+      </div>
+
+      <div class="plans-grid" id="out-plans"></div>
+
+      <div class="highlights-box">
+        <div class="highlights-title">• 核心亮點：</div>
+        <ul class="highlights-list" id="out-highlights"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const plans = [
+      {
+        name: "方案一(US$130,000)",
+        highlight: true,
+        badge: "皇牌推薦",
+        principal: "HK$1,014,000",
+        discount: "HK$70,980",
+        net: "",
+        levyFee: "",
+        levy: "",
+        rows: [
+          { year: "第4年", amount: "$1,021,472", pct: "" },
+          { year: "第6年", amount: "$1,226,371", pct: "" },
+          { year: "第8年", amount: "$1,394,156", pct: "" },
+          { year: "第10年", amount: "$1,582,269", pct: "" }
+        ]
+      },
+      {
+        name: "方案二(US$62,500)",
+        highlight: true,
+        badge: "極速回本",
+        principal: "HK$487,500",
+        discount: "HK$31,687.5",
+        net: "",
+        levyFee: "",
+        levy: "",
+        rows: [
+          { year: "第4年", amount: "$491,096", pct: "" },
+          { year: "第6年", amount: "$589,602", pct: "" },
+          { year: "第8年", amount: "$670,270", pct: "" },
+          { year: "第10年", amount: "$760,703", pct: "" }
+        ]
+      },
+      {
+        name: "方案三(US$50,000)",
+        highlight: false,
+        badge: "",
+        principal: "HK$390,000",
+        discount: "HK$13,650",
+        net: "",
+        levyFee: "",
+        levy: "",
+        rows: [
+          { year: "第4年", amount: "$392,870", pct: "" },
+          { year: "第6年", amount: "$471,682", pct: "" },
+          { year: "第8年", amount: "$536,211", pct: "" },
+          { year: "第10年", amount: "$608,564", pct: "" }
+        ]
+      },
+      {
+        name: "方案四(US$30,000)",
+        highlight: false,
+        badge: "",
+        principal: "HK$234,000",
+        discount: "HK$7,020",
+        net: "",
+        levyFee: "",
+        levy: "",
+        rows: [
+          { year: "第4年", amount: "$235,724", pct: "" },
+          { year: "第6年", amount: "$283,007", pct: "" },
+          { year: "第8年", amount: "$321,727", pct: "" },
+          { year: "第10年", amount: "$365,141", pct: "" }
+        ]
+      }
+    ];
+
+    let activeIndex = 0;
+
+    function parseMoney(str) {
+      if (!str) return NaN;
+      const cleaned = String(str).replace(/[^0-9.\-]/g, '');
+      return parseFloat(cleaned);
+    }
+
+    function formatHKD(num) {
+      if (isNaN(num)) return '—';
+      const rounded = Math.round(num * 100) / 100;
+      return 'HK$' + rounded.toLocaleString('en-US', {
+        minimumFractionDigits: Number.isInteger(rounded) ? 0 : undefined,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function calcPlanAll(plan) {
+      const principalVal = parseMoney(plan.principal);
+      const discountVal = parseMoney(plan.discount);
+
+      let netVal = NaN;
+      if (!isNaN(principalVal)) {
+        netVal = principalVal - (isNaN(discountVal) ? 0 : discountVal);
+        plan.net = formatHKD(netVal);
+
+        const levyFeeVal = netVal * 0.1;
+        const levyTotalVal = netVal + levyFeeVal;
+        plan.levyFee = formatHKD(levyFeeVal);
+        plan.levy = formatHKD(levyTotalVal);
+      } else {
+        plan.net = '—';
+        plan.levyFee = '—';
+        plan.levy = '—';
+      }
+
+      plan.rows.forEach(r => {
+        const amtVal = parseMoney(r.amount);
+        if (!isNaN(netVal) && netVal > 0 && !isNaN(amtVal)) {
+          r.pct = ((amtVal / netVal) * 100).toFixed(2) + '%';
+        } else {
+          r.pct = '—';
+        }
+      });
+    }
+
+    function refreshEditorAutoFields() {
+      const p = plans[activeIndex];
+      document.getElementById('p-net').value = p.net;
+      document.getElementById('p-levy-fee').value = p.levyFee;
+      document.getElementById('p-levy').value = p.levy;
+      p.rows.forEach((r, rIdx) => {
+        const el = document.getElementById(`pct-input-${rIdx}`);
+        if (el) el.value = r.pct;
+      });
+    }
+
+    function selectPlan(index) {
+      activeIndex = index;
+      document.querySelectorAll('.plan-tab').forEach((btn, i) => {
+        btn.classList.toggle('active', i === index);
+      });
+      const p = plans[index];
+      calcPlanAll(p);
+
+      document.getElementById('p-name').value = p.name;
+      document.getElementById('p-principal').value = p.principal;
+      document.getElementById('p-discount').value = p.discount;
+      document.getElementById('p-net').value = p.net;
+      document.getElementById('p-levy-fee').value = p.levyFee;
+      document.getElementById('p-levy').value = p.levy;
+
+      const yearsEditor = document.getElementById('p-years-editor');
+      yearsEditor.innerHTML = '';
+      p.rows.forEach((r, rIdx) => {
+        const div = document.createElement('div');
+        div.className = 'year-grid';
+        div.innerHTML = `
+          <input type="text" value="${r.year}" oninput="updateRow(${rIdx}, 'year', this.value)">
+          <input type="text" value="${r.amount}" oninput="updateRow(${rIdx}, 'amount', this.value)">
+          <input type="text" id="pct-input-${rIdx}" class="pct-auto" value="${r.pct}" readonly title="自動計算：總額 ÷ 實收保費">
+        `;
+        yearsEditor.appendChild(div);
+      });
+    }
+
+    function updatePlanField(field, value) {
+      plans[activeIndex][field] = value;
+      calcPlanAll(plans[activeIndex]);
+      refreshEditorAutoFields();
+      render();
+    }
+
+    function updateRow(rowIdx, field, value) {
+      plans[activeIndex].rows[rowIdx][field] = value;
+      if (field === 'amount') {
+        calcPlanAll(plans[activeIndex]);
+        refreshEditorAutoFields();
+      }
+      render();
+    }
+
+    function render() {
+      document.getElementById('out-toptag').textContent = document.getElementById('in-toptag').value;
+      document.getElementById('out-title').textContent = document.getElementById('in-title').value;
+      document.getElementById('out-currency').textContent = document.getElementById('in-currency').value;
+      document.getElementById('out-recommend').textContent = document.getElementById('in-recommend').value;
+
+      const container = document.getElementById('out-plans');
+      container.innerHTML = plans.map(p => {
+        calcPlanAll(p);
+        return `
+        <div class="plan-card ${p.highlight ? 'highlight' : ''}">
+          <div class="plan-card-header">
+            <span>${p.name}</span>
+            ${p.badge ? `<span class="plan-star">${p.badge}</span>` : ''}
+          </div>
+          <div class="plan-card-body">
+            <table class="meta-table">
+              <tr><td>本金:</td><td>${p.principal}</td></tr>
+              <tr><td>折扣(港幣):</td><td>${p.discount}</td></tr>
+              <tr class="net-row"><td>實收保費:</td><td>${p.net}</td></tr>
+              <tr><td>(含保費徵費):</td><td>${p.levy}</td></tr>
+            </table>
+            <table class="return-table">
+              <thead>
+                <tr>
+                  <th>保單年</th>
+                  <th>總額(HK$)</th>
+                  <th>總回報%</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${p.rows.map(r => `
+                  <tr>
+                    <td>${r.year}</td>
+                    <td>${r.amount}</td>
+                    <td class="pct-cell">${r.pct}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `}).join('');
+
+      const hlLines = document.getElementById('in-highlights').value
+        .split('\n')
+        .map(s => s.trim())
+        .filter(Boolean);
+      document.getElementById('out-highlights').innerHTML = hlLines.map(line => `<li>${line}</li>`).join('');
+    }
+
+    function downloadImage() {
+      const btn = document.querySelector('.btn-download');
+      const originalText = btn.textContent;
+      btn.textContent = '正在生成 JPG...';
+      btn.disabled = true;
+
+      const poster = document.getElementById('poster');
+      html2canvas(poster, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff'
+      }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = 'Royal_Fortune_理財方案.jpg';
+        link.href = canvas.toDataURL('image/jpeg', 0.95);
+        link.click();
+        btn.textContent = originalText;
+        btn.disabled = false;
+      }).catch(err => {
+        alert('生成圖片失敗：' + err.message);
+        btn.textContent = originalText;
+        btn.disabled = false;
+      });
+    }
+
+    plans.forEach(calcPlanAll);
+    selectPlan(0);
+    render();
+  </script>
+</body>
+</html>
